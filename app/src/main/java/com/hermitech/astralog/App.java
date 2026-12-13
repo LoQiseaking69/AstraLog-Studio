@@ -31,9 +31,37 @@ public final class App extends Application {
     public void onCreate() {
         super.onCreate();
         instance = this;
+        installCrashLog();
         settings = new Settings(this);
         store = new Store(this);
         phrases = new PhraseCache(this);
+    }
+
+    /** Keeps the last crash's stack trace so the next launch can show it and offer to share it. */
+    private void installCrashLog() {
+        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override
+            public void uncaughtException(Thread t, Throwable e) {
+                try {
+                    java.io.StringWriter w = new java.io.StringWriter();
+                    e.printStackTrace(new java.io.PrintWriter(w));
+                    String text = "AstraLog Studio " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+                            + ", Android " + android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT
+                            + ")\nThread: " + t.getName() + "\n\n" + w;
+                    java.io.FileOutputStream out = new java.io.FileOutputStream(crashFile());
+                    out.write(text.getBytes("UTF-8"));
+                    out.close();
+                } catch (Throwable ignored) {
+                    // nothing more to do while crashing
+                }
+                if (previous != null) previous.uncaughtException(t, e);
+            }
+        });
+    }
+
+    public java.io.File crashFile() {
+        return new java.io.File(getFilesDir(), "last-crash.txt");
     }
 
     public static App get() {

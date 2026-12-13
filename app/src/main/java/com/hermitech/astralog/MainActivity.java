@@ -108,6 +108,32 @@ public final class MainActivity extends Activity {
         roots = new Screen[] {new ConverseScreen(this), new StudioScreen(this), new VoiceLabScreen(this), new LogScreen(this)};
         selectTab(0);
         if (!App.get().settings().consentSeen()) showConsent();
+        showLastCrash();
+    }
+
+    private void showLastCrash() {
+        java.io.File f = App.get().crashFile();
+        if (!f.exists()) return;
+        final String text;
+        try {
+            text = Store.read(f);
+        } catch (java.io.IOException e) {
+            return;
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("AstraLog Studio closed unexpectedly last time")
+                .setMessage(text.length() > 1500 ? text.substring(0, 1500) + "…" : text)
+                .setPositiveButton("Share report", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        shareText("AstraLog Studio crash report", text);
+                    }
+                })
+                .setNegativeButton("Close", null)
+                .show();
     }
 
     public SpeechOut speechOut() {
