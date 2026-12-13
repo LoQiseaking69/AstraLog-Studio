@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="astra_bg">#0B0E1A</color>
+    <color name="astra_surface">#151A2E</color>
+    <color name="astra_accent">#7C5CFF</color>
+    <color name="astra_text">#E8EBF7</color>
+
+    <style name="AstraTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">@color/astra_surface</item>
+        <item name="android:colorPrimaryDark">@color/astra_bg</item>
+        <item name="android:colorAccent">@color/astra_accent</item>
+        <item name="android:windowBackground">@color/astra_bg</item>
+        <item name="android:statusBarColor">@color/astra_bg</item>
+        <item name="android:navigationBarColor">@color/astra_bg</item>
+        <item name="android:textColorPrimary">@color/astra_text</item>
+    </style>
+</resources>

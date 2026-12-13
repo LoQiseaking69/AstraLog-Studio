@@ -1,0 +1,129 @@
+package com.hermitech.astralog;
+
+import android.content.Context;
+
+import com.hermitech.astralog.core.Agent;
+import com.hermitech.astralog.core.Codec;
+import com.hermitech.astralog.core.Defaults;
+import com.hermitech.astralog.core.LogBook;
+
+import org.json.JSONArray;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.Charset;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Agents and the log, saved as JSON in the app's private files. Writes go to a temp file, then a rename. */
+public final class Store {
+    private static final Charset UTF8 = Charset.forName("UTF-8");
+    private final File dir;
+    private final List<Agent> agents = new ArrayList<Agent>();
+    private LogBook log = new LogBook();
+
+    Store(Context c) {
+        dir = c.getFilesDir();
+        load();
+    }
+
+    private void load() {
+        try {
+            File f = new File(dir, "agents.json");
+            if (f.exists()) agents.addAll(Codec.agents(new JSONArray(read(f))));
+        } catch (Exception e) {
+            android.util.Log.w("AstraLog", "agents.json unreadable, starting fresh", e);
+        }
+        if (agents.isEmpty()) {
+            agents.addAll(Defaults.starterAgents());
+            saveAgents();
+        }
+        try {
+            File f = new File(dir, "log.json");
+            if (f.exists()) log = Codec.log(new JSONArray(read(f)));
+        } catch (Exception e) {
+            android.util.Log.w("AstraLog", "log.json unreadable", e);
+        }
+    }
+
+    public List<Agent> agents() {
+        return agents;
+    }
+
+    public Agent agent(String id) {
+        for (Agent a : agents) if (a.id.equals(id)) return a;
+        return agents.isEmpty() ? null : agents.get(0);
+    }
+
+    public void put(Agent a) {
+        a.updatedAt = System.currentTimeMillis();
+        for (int i = 0; i < agents.size(); i++) {
+            if (agents.get(i).id.equals(a.id)) {
+                agents.set(i, a);
+                saveAgents();
+                return;
+            }
+        }
+        agents.add(a);
+        saveAgents();
+    }
+
+    public void remove(Agent a) {
+        for (int i = agents.size() - 1; i >= 0; i--) if (agents.get(i).id.equals(a.id)) agents.remove(i);
+        if (agents.isEmpty()) agents.addAll(Defaults.starterAgents());
+        saveAgents();
+    }
+
+    public LogBook log() {
+        return log;
+    }
+
+    public void saveAgents() {
+        try {
+            write(new File(dir, "agents.json"), Codec.agents(agents).toString(1));
+        } catch (Exception e) {
+            android.util.Log.e("AstraLog", "saving agents failed", e);
+        }
+    }
+
+    public void saveLog() {
+        try {
+            write(new File(dir, "log.json"), Codec.log(log).toString(1));
+        } catch (Exception e) {
+            android.util.Log.e("AstraLog", "saving log failed", e);
+        }
+    }
+
+    static String read(File f) throws IOException {
+        InputStream in = new FileInputStream(f);
+        try {
+            return readAll(in);
+        } finally {
+            in.close();
+        }
+    }
+
+    static String readAll(InputStream in) throws IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        return new String(out.toByteArray(), UTF8);
+    }
+
+    static void write(File f, String text) throws IOException {
+        File tmp = new File(f.getPath() + ".tmp");
+        OutputStream out = new FileOutputStream(tmp);
+        try {
+            out.write(text.getBytes(UTF8));
+            ((FileOutputStream) out).getFD().sync();
+        } finally {
+            out.close();
+        }
+        if (!tmp.renameTo(f)) throw new IOException("rename failed for " + f);
+    }
+}

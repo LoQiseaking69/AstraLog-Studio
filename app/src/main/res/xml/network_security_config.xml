@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice servers on a home network speak plain HTTP. ServerClient refuses every address that is not local
+     (loopback, private, link-local, Tailscale), so cleartext never leaves the local network. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

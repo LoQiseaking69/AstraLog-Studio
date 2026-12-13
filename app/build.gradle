@@ -1,0 +1,37 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.hermitech.astralog'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.hermitech.astralog'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '0.1.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    // No AndroidX or other libraries: the app uses only the Android framework, so it also builds with
+    // tools/cloud-build.sh on machines that can't reach Google's Maven repository.
+    implementation project(':core')
+}

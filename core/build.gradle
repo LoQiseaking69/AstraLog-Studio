@@ -1,0 +1,21 @@
+// The agent engine, log, phrase plan and voice-server protocol: plain Java, no Android classes,
+// so it runs and tests on any JVM. org.json is part of Android, so the app gets it from the platform.
+plugins {
+    id 'java-library'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:-options']
+}
+
+dependencies {
+    compileOnly 'org.json:json:20240303'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}
