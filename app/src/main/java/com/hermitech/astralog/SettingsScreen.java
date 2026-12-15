@@ -82,11 +82,17 @@ public final class SettingsScreen extends Screen {
         page.addView(cache, Ui.gapBelow(c, 12));
         showCache();
 
+        LinearLayout local = Ui.card(c);
+        local.addView(Ui.heading(c, "Embedded voice engine"));
+        local.addView(Ui.muted(c, App.get().embeddedVoice().status()
+                + ". The local path does not need a network connection."));
+        page.addView(local, Ui.gapBelow(c, 12));
+
         LinearLayout about = Ui.card(c);
         about.addView(Ui.heading(c, "About"));
         TextView text = Ui.muted(c, "AstraLog Studio 0.1.0 by HermiTech.\n\n"
-                + "Agents, the log and phrase packs stay in this app's private storage. The app sends data only to "
-                + "the voice server you set, and only when it is on your local network.\n\n"
+                + "Agents, the log, voice runtime and phrase packs stay in this app's private storage. The embedded "
+                + "voice path is local; the legacy server path is optional.\n\n"
                 + "mimvox is a separate program by its own author, under the PolyForm Noncommercial licence. "
                 + "AstraLog Studio contains none of its code; it talks to mimvox's local HTTP API. Voices made with "
                 + "mimvox's OmniVoice model are for non-commercial use only.\n\n"

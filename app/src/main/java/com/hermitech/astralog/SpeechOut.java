@@ -12,8 +12,8 @@ import java.io.File;
 import java.util.Locale;
 
 /**
- * Speaks an agent's lines: from the phrase cache or the voice server for server voices, otherwise (or when the
- * server can't be reached) with the phone's own text-to-speech. Use from the main thread.
+ * Speaks an agent's lines from the local engine, phrase cache, optional LAN server, or phone TTS.
+ * Use from the main thread.
  */
 public final class SpeechOut {
     public interface Listener {
@@ -74,6 +74,13 @@ public final class SpeechOut {
         stop();
         final int gen = ++generation;
         current = l;
+        if (agent.voiceMode == Agent.VoiceMode.EMBEDDED) {
+            if (App.get().embeddedVoice().speak(agent.serverVoiceId, agent.language, text,
+                    agent.speechRate, agent.pitch, l)) return;
+            l.onNote("Embedded voice engine is not installed; used the phone's voice.");
+            device(agent, text, gen, l);
+            return;
+        }
         if (agent.voiceMode == Agent.VoiceMode.SERVER && !agent.serverVoiceId.isEmpty()) {
             File cached = App.get().phrases().get(agent.serverVoiceId, agent.language, text);
             if (cached != null) {

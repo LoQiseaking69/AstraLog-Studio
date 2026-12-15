@@ -10,6 +10,8 @@ public final class Agent {
     public enum VoiceMode {
         /** The phone's own text-to-speech engine. */
         DEVICE,
+        /** A voice engine hosted inside the Android app, with no network required. */
+        EMBEDDED,
         /** A voice on a local voice server (mimvox or another OpenAI-style speech server), with offline phrase packs. */
         SERVER
     }

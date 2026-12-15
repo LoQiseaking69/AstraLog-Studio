@@ -8,13 +8,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 
-/** Holds the app-wide store, settings and background thread. */
+/** Holds the app-wide store, settings, local engine and background thread. */
 public final class App extends Application {
     private static App instance;
 
     private Store store;
     private Settings settings;
     private PhraseCache phrases;
+    private EmbeddedVoiceEngine embeddedVoice;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newFixedThreadPool(2, new ThreadFactory() {
         private int n;
@@ -35,6 +36,7 @@ public final class App extends Application {
         settings = new Settings(this);
         store = new Store(this);
         phrases = new PhraseCache(this);
+        embeddedVoice = new EmbeddedVoiceEngine(this);
     }
 
     /** Keeps the last crash's stack trace so the next launch can show it and offer to share it. */
@@ -78,6 +80,10 @@ public final class App extends Application {
 
     public PhraseCache phrases() {
         return phrases;
+    }
+
+    public EmbeddedVoiceEngine embeddedVoice() {
+        return embeddedVoice;
     }
 
     public ServerClient server() {
@@ -138,7 +144,7 @@ public final class App extends Application {
     /** A short sentence for an error, for the screen. */
     public static String explain(Exception e) {
         String m = e.getMessage();
-        if (e instanceof java.net.ConnectException) return "Couldn't connect. Is the voice server running on that address?";
+        if (e instanceof java.net.ConnectException) return "Couldn't connect to the voice server.";
         if (e instanceof java.net.SocketTimeoutException) return "The voice server didn't answer in time.";
         if (e instanceof java.net.UnknownHostException) return "That host name isn't known on this network.";
         return m == null || m.isEmpty() ? e.getClass().getSimpleName() : m;

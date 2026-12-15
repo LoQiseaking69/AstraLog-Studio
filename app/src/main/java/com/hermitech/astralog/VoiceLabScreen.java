@@ -42,13 +42,19 @@ public final class VoiceLabScreen extends Screen {
 
     @Override
     public String subtitle() {
-        return "Your voice server on the local network";
+        return "Local engine first · optional LAN compatibility";
     }
 
     @Override
     protected View build() {
         ScrollView[] holder = new ScrollView[1];
         LinearLayout page = Ui.page(c, holder);
+
+        LinearLayout local = Ui.card(c);
+        local.addView(Ui.heading(c, "On this phone"));
+        local.addView(Ui.muted(c, App.get().embeddedVoice().status()
+                + ". Agents can use the phone voice without configuring a server."));
+        page.addView(local, Ui.gapBelow(c, 12));
 
         LinearLayout server = Ui.card(c);
         server.addView(Ui.heading(c, "Voice server"));

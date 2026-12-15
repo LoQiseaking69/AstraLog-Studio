@@ -60,7 +60,10 @@ public final class Codec {
         a.greeting = text(o.optString("greeting", a.greeting), MAX_TEXT);
         a.fallback = text(o.optString("fallback", a.fallback), MAX_TEXT);
         a.language = text(o.optString("language", "en"), 16);
-        a.voiceMode = "server".equalsIgnoreCase(o.optString("voice_mode")) ? Agent.VoiceMode.SERVER : Agent.VoiceMode.DEVICE;
+        String voiceMode = o.optString("voice_mode");
+        if ("server".equalsIgnoreCase(voiceMode)) a.voiceMode = Agent.VoiceMode.SERVER;
+        else if ("embedded".equalsIgnoreCase(voiceMode)) a.voiceMode = Agent.VoiceMode.EMBEDDED;
+        else a.voiceMode = Agent.VoiceMode.DEVICE;
         a.serverVoiceId = text(o.optString("server_voice_id", ""), 200);
         a.serverVoiceName = text(o.optString("server_voice_name", ""), 200);
         a.speechRate = clamp((float) o.optDouble("speech_rate", 1.0), 0.5f, 2.0f);

@@ -339,9 +339,9 @@ public final class AgentEditorScreen extends Screen {
 
     private void fillModes(final LinearLayout modes) {
         modes.removeAllViews();
-        String[] names = {"Phone voice", "Server voice"};
-        Agent.VoiceMode[] values = {Agent.VoiceMode.DEVICE, Agent.VoiceMode.SERVER};
-        for (int i = 0; i < 2; i++) {
+        String[] names = {"Phone voice", "Embedded voice", "Server voice"};
+        Agent.VoiceMode[] values = {Agent.VoiceMode.DEVICE, Agent.VoiceMode.EMBEDDED, Agent.VoiceMode.SERVER};
+        for (int i = 0; i < values.length; i++) {
             final Agent.VoiceMode m = values[i];
             TextView chip = Ui.chip(c, names[i], a.voiceMode == m, a.color);
             chip.setOnClickListener(new View.OnClickListener() {
@@ -362,7 +362,15 @@ public final class AgentEditorScreen extends Screen {
     private void updateVoiceViews() {
         if (serverBox == null) return;
         boolean server = a.voiceMode == Agent.VoiceMode.SERVER;
-        serverBox.setVisibility(server ? View.VISIBLE : View.GONE);
+        boolean embedded = a.voiceMode == Agent.VoiceMode.EMBEDDED;
+        serverBox.setVisibility(server || embedded ? View.VISIBLE : View.GONE);
+        if (a.voiceMode == Agent.VoiceMode.EMBEDDED) {
+            voiceLabel.setText("Embedded engine: " + App.get().embeddedVoice().status());
+            packLabel.setText("This mode never contacts a server. Install the Android engine and models into Voice Lab when available.");
+            packButton.setVisibility(View.GONE);
+            return;
+        }
+        packButton.setVisibility(View.VISIBLE);
         if (!server) return;
         if (a.serverVoiceId.isEmpty()) {
             voiceLabel.setText("No server voice chosen yet. Set up your server in Voice Lab, then choose one here.");

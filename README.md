@@ -16,6 +16,11 @@ ever talks to a voice server whose address is on your local network.
 | **Voice Lab** | Connect to your voice server, list its voices, play samples, and record a brand-new cloned voice from the phone using the server's reading scripts, part by part. |
 | **Log** | Everything you logged by voice, grouped by day, searchable by words and `#tags`, exportable as Markdown. |
 
+The app also has an **Embedded voice** mode and a local mimvox runtime boundary. That mode keeps
+its runtime under the app's private storage and never contacts a server. On phones where the
+Android-native mimvox backend is not installed yet, it falls back explicitly to the phone's
+offline text-to-speech engine. The existing LAN workflow remains available as an optional path.
+
 ### Agents and skills
 
 A skill is a set of trigger phrases, an action and the lines it answers with.
@@ -35,14 +40,16 @@ Two starter agents come built in: **Astra** (voice journal and helper) and **Foc
 
 ### Voices
 
-Each agent speaks with the **phone's voice** (Android text-to-speech, offline once its voice data is installed) or a
-**server voice**:
+Each agent speaks with the **phone's voice**, an **embedded voice engine**, or an optional **server voice**:
 
 - The app sends the line to the server's OpenAI-style `POST /v1/audio/speech` and plays the WAV it gets back.
 - **Offline phrase packs:** every line of an agent that never changes (greeting, fallback, fixed responses) can be
   rendered once in the server voice and kept on the phone. Those lines then play in the cloned voice with the PC
   switched off. Lines with live values (times, sums, your log) use the server when it's reachable and the phone's
   voice otherwise.
+
+- **Embedded voice:** the app selects the local engine boundary and falls back to Android TTS until an
+  Android-native mimvox runtime and model are installed in the app's private storage.
 
 ## Using it with mimvox
 
