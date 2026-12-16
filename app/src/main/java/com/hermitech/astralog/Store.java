@@ -28,13 +28,16 @@ public final class Store {
 
     Store(Context c) {
         dir = c.getFilesDir();
+        if (!dir.exists()) dir.mkdirs();
         load();
     }
 
     private void load() {
         try {
             File f = new File(dir, "agents.json");
-            if (f.exists()) agents.addAll(Codec.agents(new JSONArray(read(f))));
+            if (f.exists() || new File(f.getPath() + ".bak").exists()) {
+                agents.addAll(Codec.agents(new JSONArray(readBest(f))));
+            }
         } catch (Exception e) {
             android.util.Log.w("AstraLog", "agents.json unreadable, starting fresh", e);
         }
@@ -44,22 +47,24 @@ public final class Store {
         }
         try {
             File f = new File(dir, "log.json");
-            if (f.exists()) log = Codec.log(new JSONArray(read(f)));
+            if (f.exists() || new File(f.getPath() + ".bak").exists()) {
+                log = Codec.log(new JSONArray(readBest(f)));
+            }
         } catch (Exception e) {
             android.util.Log.w("AstraLog", "log.json unreadable", e);
         }
     }
 
-    public List<Agent> agents() {
+    public synchronized List<Agent> agents() {
         return agents;
     }
 
-    public Agent agent(String id) {
+    public synchronized Agent agent(String id) {
         for (Agent a : agents) if (a.id.equals(id)) return a;
         return agents.isEmpty() ? null : agents.get(0);
     }
 
-    public void put(Agent a) {
+    public synchronized void put(Agent a) {
         a.updatedAt = System.currentTimeMillis();
         for (int i = 0; i < agents.size(); i++) {
             if (agents.get(i).id.equals(a.id)) {
@@ -72,17 +77,17 @@ public final class Store {
         saveAgents();
     }
 
-    public void remove(Agent a) {
+    public synchronized void remove(Agent a) {
         for (int i = agents.size() - 1; i >= 0; i--) if (agents.get(i).id.equals(a.id)) agents.remove(i);
         if (agents.isEmpty()) agents.addAll(Defaults.starterAgents());
         saveAgents();
     }
 
-    public LogBook log() {
+    public synchronized LogBook log() {
         return log;
     }
 
-    public void saveAgents() {
+    public synchronized void saveAgents() {
         try {
             write(new File(dir, "agents.json"), Codec.agents(agents).toString(1));
         } catch (Exception e) {
@@ -90,7 +95,7 @@ public final class Store {
         }
     }
 
-    public void saveLog() {
+    public synchronized void saveLog() {
         try {
             write(new File(dir, "log.json"), Codec.log(log).toString(1));
         } catch (Exception e) {
@@ -105,6 +110,21 @@ public final class Store {
         } finally {
             in.close();
         }
+    }
+
+    private static String readBest(File f) throws IOException {
+        IOException primary = null;
+        if (f.exists()) {
+            try {
+                return read(f);
+            } catch (IOException e) {
+                primary = e;
+            }
+        }
+        File backup = new File(f.getPath() + ".bak");
+        if (backup.exists()) return read(backup);
+        if (primary != null) throw primary;
+        throw new IOException("missing " + f.getName());
     }
 
     static String readAll(InputStream in) throws IOException {
@@ -124,6 +144,11 @@ public final class Store {
         } finally {
             out.close();
         }
-        if (!tmp.renameTo(f)) throw new IOException("rename failed for " + f);
+        File backup = new File(f.getPath() + ".bak");
+        if (f.exists() && !f.renameTo(backup)) throw new IOException("backup rename failed for " + f);
+        if (!tmp.renameTo(f)) {
+            if (backup.exists() && !f.exists()) backup.renameTo(f);
+            throw new IOException("rename failed for " + f);
+        }
     }
 }

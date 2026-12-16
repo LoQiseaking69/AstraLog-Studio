@@ -23,6 +23,7 @@ import java.util.List;
 public final class MainActivity extends Activity {
     private static final int REQ_MIC = 1;
     private static final int REQ_DOC = 100;
+    private static final String STATE_TAB = "astralog.selected_tab";
 
     private FrameLayout content;
     private TextView titleView;
@@ -56,6 +57,7 @@ public final class MainActivity extends Activity {
         LinearLayout bar = Ui.row(this);
         bar.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 6));
         backView = Ui.text(this, "‹", 30, Ui.TEXT);
+        backView.setContentDescription("Back");
         backView.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 14), Ui.dp(this, 4));
         backView.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -71,6 +73,7 @@ public final class MainActivity extends Activity {
         titles.addView(subtitleView);
         bar.addView(titles, Ui.weight(1));
         TextView settings = Ui.text(this, "⚙", 22, Ui.MUTED);
+        settings.setContentDescription("Settings");
         settings.setPadding(Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
         settings.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -91,6 +94,8 @@ public final class MainActivity extends Activity {
         for (int i = 0; i < names.length; i++) {
             final int index = i;
             TextView t = Ui.text(this, names[i][0] + "\n" + names[i][1], 12, Ui.MUTED);
+            t.setContentDescription(names[i][1]);
+            t.setMinHeight(Ui.dp(this, 52));
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
             t.setOnClickListener(new View.OnClickListener() {
@@ -106,7 +111,8 @@ public final class MainActivity extends Activity {
         setContentView(shell);
 
         roots = new Screen[] {new ConverseScreen(this), new StudioScreen(this), new VoiceLabScreen(this), new LogScreen(this)};
-        selectTab(0);
+        int initialTab = state == null ? 0 : Math.max(0, Math.min(3, state.getInt(STATE_TAB, 0)));
+        selectTab(initialTab);
         if (!App.get().settings().consentSeen()) showConsent();
         showLastCrash();
     }
@@ -160,6 +166,8 @@ public final class MainActivity extends Activity {
     }
 
     public void selectTab(int index) {
+        if (roots == null || index < 0 || index >= roots.length) return;
+        if (index == tab && !stack.isEmpty()) while (!stack.isEmpty()) popQuietly();
         while (!stack.isEmpty()) popQuietly();
         if (roots[tab] != null && index != tab) roots[tab].onHide();
         tab = index;
@@ -238,6 +246,12 @@ public final class MainActivity extends Activity {
         super.onBackPressed();
     }
 
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        out.putInt(STATE_TAB, tab);
+        super.onSaveInstanceState(out);
+    }
+
     /** Runs {@code then} once the microphone permission is granted. */
     public void withMic(Runnable then, Runnable denied) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
@@ -251,6 +265,7 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
         if (code != REQ_MIC) return;
         Runnable ok = afterMic, no = micDenied;
         afterMic = null;
@@ -305,7 +320,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        for (Screen s : roots) s.onDestroy();
+        if (roots != null) for (Screen s : roots) s.onDestroy();
         speechIn.cancel();
         speechOut.shutdown();
         super.onDestroy();

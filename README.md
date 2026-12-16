@@ -90,17 +90,21 @@ build.cmd -CheckOnly        (checks Java and the SDK only)
 ```
 ./build.sh --accept-licenses
 ./build.sh
+./build.sh --install-missing --accept-licenses
+./build.sh --clean
 ./build.sh --check-only
 ```
 
 Both need JDK 17+ and the Android SDK (Android Studio installs both; its bundled `jbr` folder is a JDK). Gradle comes
-through the wrapper.
+through the wrapper. `--install-missing` uses `sdkmanager` to install Android 34 and build-tools 35.0.0 when available;
+the script validates `javac`, the platform, `aapt2`, `d8`, `zipalign`, and `apksigner` before building. The APK is
+copied to `dist/AstraLog-Studio-0.1.0-debug.apk` only after Gradle produces a non-empty artifact.
 
 ### Without the Android SDK
 
 `tools/cloud-build.sh` builds the same APK with only a JDK and distribution packages
 (`sudo apt-get install aapt apksigner zipalign dalvik-exchange`); it fetches the Android 14 framework jar from Maven
-Central once. `tools/test-core.sh` runs the unit tests with only a JDK.
+Central once and validates the signed APK. `tools/test-core.sh` runs the unit tests with only a JDK.
 
 ## Layout
 

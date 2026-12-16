@@ -32,6 +32,14 @@ public class CodecAndHelpersTest {
         assertEquals(a.color, b.color);
     }
 
+    @Test
+    public void embeddedVoiceModeRoundTrips() throws JSONException {
+        Agent a = Defaults.astra();
+        a.voiceMode = Agent.VoiceMode.EMBEDDED;
+        Agent b = Codec.parseAgent(Codec.agentText(a));
+        assertEquals(Agent.VoiceMode.EMBEDDED, b.voiceMode);
+    }
+
     @Test(expected = JSONException.class)
     public void rejectsOtherFiles() throws JSONException {
         Codec.parseAgent("{\"kind\":\"something.else\"}");
@@ -84,6 +92,8 @@ public class CodecAndHelpersTest {
         assertEquals("http://pc.local:9000", NetGuard.baseUrl("http://pc.local:9000/docs", 8765));
         assertEquals("http://[fe80::1]:8765", NetGuard.baseUrl("[fe80::1]", 8765));
         assertNull(NetGuard.baseUrl("https://pc.local", 8765));
+        assertNull(NetGuard.baseUrl("192.168.1.20:0", 8765));
+        assertNull(NetGuard.baseUrl("http://", 8765));
         assertEquals("pc.local", NetGuard.hostOf("http://pc.local:9000"));
     }
 

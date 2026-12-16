@@ -17,11 +17,15 @@ MIN_SDK=26
 TARGET_SDK=34
 FRAMEWORK_VERSION="14-robolectric-10818077"
 
-AAPT2="${AAPT2:-$(command -v aapt2)}"
-ZIPALIGN="${ZIPALIGN:-$(command -v zipalign)}"
-APKSIGNER="${APKSIGNER:-$(command -v apksigner)}"
+command -v javac >/dev/null || { echo "missing javac: install a full JDK 17+" >&2; exit 2; }
+AAPT2="${AAPT2:-$(command -v aapt2 || true)}"
+ZIPALIGN="${ZIPALIGN:-$(command -v zipalign || true)}"
+APKSIGNER="${APKSIGNER:-$(command -v apksigner || true)}"
 DX="${DX:-$(ls /usr/lib/android-sdk/build-tools/*/dx 2>/dev/null | head -1)}"
-for t in "$AAPT2" "$ZIPALIGN" "$APKSIGNER" "$DX"; do
+D8="${D8:-$(command -v d8 || true)}"
+DEXER="$DX"
+[ -x "$DEXER" ] || DEXER="$D8"
+for t in "$AAPT2" "$ZIPALIGN" "$APKSIGNER" "$DEXER"; do
   [ -x "$t" ] || { echo "missing tool: install aapt apksigner zipalign dalvik-exchange" >&2; exit 2; }
 done
 
@@ -49,17 +53,24 @@ sed -e "s|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"
 
 echo "Resources…"
 "$AAPT2" compile --dir "$SRC/res" -o "$OUT/res/res.zip"
+ASSET_ARGS=()
+if [ -d "$SRC/assets" ]; then ASSET_ARGS=(-A "$SRC/assets"); fi
 "$AAPT2" link -I "$LINKJAR" --manifest "$OUT/AndroidManifest.xml" \
   --min-sdk-version "$MIN_SDK" --target-sdk-version "$TARGET_SDK" \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
-  --java "$OUT/gen" --auto-add-overlay -o "$OUT/base.apk" "$OUT/res/res.zip"
+  --java "$OUT/gen" --auto-add-overlay -o "$OUT/base.apk" "$OUT/res/res.zip" \
+  "${ASSET_ARGS[@]}"
 
 echo "Java…"
 javac --release 8 -Xlint:-options -nowarn -encoding UTF-8 -cp "$FRAMEWORK" -d "$OUT/classes" \
   $(find "$ROOT/core/src/main/java" "$SRC/java" "$OUT/gen" -name '*.java')
 
 echo "Dex…"
-"$DX" --dex --min-sdk-version="$MIN_SDK" --output="$OUT/dex/classes.dex" "$OUT/classes"
+if [[ "$DEXER" == *"/d8" || "$DEXER" == "d8" ]]; then
+  "$DEXER" --min-api "$MIN_SDK" --output "$OUT/dex" "$OUT/classes"
+else
+  "$DEXER" --dex --min-sdk-version="$MIN_SDK" --output="$OUT/dex/classes.dex" "$OUT/classes"
+fi
 
 cp "$OUT/base.apk" "$OUT/unsigned.apk"
 (cd "$OUT/dex" && zip -q -j "$OUT/unsigned.apk" classes.dex)
@@ -75,4 +86,5 @@ APK="$ROOT/dist/AstraLog-Studio-$VERSION_NAME-debug.apk"
 "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey \
   --min-sdk-version "$MIN_SDK" --out "$APK" "$OUT/aligned.apk"
 "$APKSIGNER" verify "$APK"
+[ -s "$APK" ] || { echo "APK was not produced" >&2; exit 2; }
 echo "APK: $APK ($(du -h "$APK" | cut -f1))"

@@ -23,6 +23,7 @@ import java.util.List;
  * Every call runs on a background thread. Every address is checked: only local ones are used.
  */
 public final class ServerClient {
+    private static final int MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
     private final String base;
     private final String token;
 
@@ -54,6 +55,8 @@ public final class ServerClient {
         c.setConnectTimeout(5000);
         c.setReadTimeout(timeoutMs);
         c.setInstanceFollowRedirects(false);
+        c.setUseCaches(false);
+        c.setRequestProperty("Accept", "application/json, audio/wav, application/octet-stream");
         if (!token.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + token);
         return c;
     }
@@ -74,7 +77,12 @@ public final class ServerClient {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[16384];
             int n;
-            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            int total = 0;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > MAX_RESPONSE_BYTES) throw new IOException("Voice server response is too large.");
+                out.write(buf, 0, n);
+            }
             return out.toByteArray();
         } finally {
             in.close();
