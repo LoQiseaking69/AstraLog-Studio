@@ -124,8 +124,8 @@ tools/  Cloud build and test scripts.
 
 ## Licence
 
-[Business Source License 1.1](LICENSE), © 2026 HermiTech LLC. Personal, educational and research use is free;
-commercial production use needs a licence from HermiTech LLC. Each version becomes Apache 2.0 four years after
+[Business Source License 1.1](LICENSE), © 2026 HermiTech Holdings LLC. Personal, educational and research use is free;
+commercial production use needs a licence from HermiTech Holdings LLC. Each version becomes Apache 2.0 four years after
 it is published.
 
 AstraLog Studio contains no code or text from mimvox. It talks to a mimvox server over mimvox's documented local
